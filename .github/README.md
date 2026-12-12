@@ -1,9 +1,13 @@
 <h1 align="center">Hacker Afterlife</h1>
 <p align="center">
-<i>Every link that made Hacker News since 2007, checked to see which still work, which moved and which died</i>
+<i>Liveness analysis of every link that made Hacker News since 2007</i>
 </p>
 <p align="center">
 <a href="https://afterlife.peng.ly"><b>afterlife.peng.ly</b></a>
+</p>
+
+<p align="center">
+<img width="700" alt="A third of Hacker News links from 2007 are now dead" src="https://raw.githubusercontent.com/NotAFlightRisk/afterlife/refs/heads/main/.github/social-preview.png" />
 </p>
 
 <details>
@@ -20,17 +24,15 @@
 
 ## About
 
-Old HN threads still get read, and the links at the top of them rot. This checks the link on every story that got 100 or more points, plus each day's top 30, and sorts it into one of five fates:
+Old HN threads still get read, but the links at the top of them rot. This checks the link on every story and sorts it into one of five fates:
 
-- Alive - it's still there, at the same address
-- Moved - it redirects to a page that's clearly still the story
-- Dead - the domain's gone, it's a 404 or 410, or it didn't answer twice, a week apart
-- Lands elsewhere - it redirects to a home page, a parking page or something that isn't the story
-- Can't tell - a bot wall, a consent page, a server error, or robots.txt asked us not to look
+- 🟩 Alive - it's still there, at the same address
+- 🟨 Moved - it redirects to a page that's clearly still the story
+- 🟧 Lands elsewhere - it redirects to a home page, a parking page or something that isn't the story
+- 🟥 Dead - the domain's gone, it's a 404 or 410, or it didn't answer twice, a week apart
+- ⬜ Can't tell - a bot wall, a consent page, a server error, or robots.txt asked us not to look
 
-Dead is deliberately narrow. Anything odder than those three plain deaths goes to one of the last two, along with what we saw, so you can judge it yourself.
-
-The site draws every story as one dot by the month it was posted. Click one for what happened to it and its Wayback copy, or head to [this day](https://afterlife.peng.ly/day) for HN's top stories from 5, 10 and 15 years ago today. You can [look up](https://afterlife.peng.ly/lookup) a thread or link, see how any domain's doing at `/domain/<host>`, or browse [the graveyard](https://afterlife.peng.ly/graveyard). There's an [RSS feed](https://afterlife.peng.ly/day.xml) of HN ten years ago today, too.
+Then we have a live site ([afterlife.peng.ly](https://afterlife.peng.ly/)), which draws every story as one dot by the month it was posted. You can click one to see what happened to it and its Wayback copy, or head to [this day](https://afterlife.peng.ly/day) for HN's top stories from 5, 10 and 15 years ago today. You can [look up](https://afterlife.peng.ly/lookup) a thread or link, see how any domain's doing at `/domain/<host>`, or browse [the graveyard](https://afterlife.peng.ly/graveyard). There's an [RSS feed](https://afterlife.peng.ly/day.xml) of HN ten years ago today, too.
 
 ---
 
@@ -43,15 +45,15 @@ User-agent: hn-afterlife-linkcheck
 Disallow: /
 ```
 
-A link it can't check counts as "can't tell", never dead. If it's got something wrong, [tell us which link](https://github.com/NotAFlightRisk/afterlife/issues/new?template=wrong_verdict.yml) and we'll sort it. Anything else, it's hackerafterlife@peng.ly.
+A link it can't check counts as "can't tell", never dead. If it's got something wrong, [tell us which link](https://github.com/NotAFlightRisk/afterlife/issues/new?template=wrong_verdict.yml) and we'll sort it. Anything else, email me at hackerafterlife@peng.ly :)
 
-GitHub repos and issues are checked through GitHub's API, and YouTube videos and X posts through their oEmbed endpoints, since those answer more reliably than the pages do.
+For links which point to GitHub repos and issues, we check it through GitHub's API, likewise YouTube videos and X posts through their oEmbed endpoints, since those are more reliable than the webpages.
 
 ---
 
 ## The data
 
-Every verdict is in [one CSV](https://afterlife.peng.ly/data/afterlife.csv.gz) (HN id, link, fate and the day it was checked) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and each release has a copy too. It has no reasons in it, and the site says "doesn't answer" for a gone domain and a dead server alike, so none of this is a list of domains up for grabs.
+Every verdict is in [one CSV](https://afterlife.peng.ly/data/afterlife.csv.gz) (HN id, link, fate and the day it was checked) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and each release has a copy too. We deliberately don't include the reason a link is dead here, so that the list can't be used to find domains which are up for grabs.
 
 ---
 

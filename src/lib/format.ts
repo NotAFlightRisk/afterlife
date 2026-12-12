@@ -14,8 +14,13 @@ export function date(day: string) {
 
 export const count = (n: number) => numbers.format(n);
 
-/** A share as "3 in 10", which reads easier than 30.4% */
-export const inTen = (part: number, whole: number) => `${Math.round((part / whole) * 10)} in 10`;
+const ODDS = [[1, 3], [2, 3], ...Array.from({ length: 11 }, (_, tenths) => [tenths, 10])];
+
+/** A share as "1 in 3" or "3 in 10", whichever's nearer, which reads easier than 34.4% */
+export function odds(part: number, whole: number) {
+  const off = ([some, all]: number[]) => Math.abs(part / whole - some / all);
+  return ODDS.reduce((best, next) => (off(next) < off(best) ? next : best)).join(' in ');
+}
 
 export const percent = (part: number, whole: number) =>
   `${whole ? Math.round((part / whole) * 100) : 0}%`;
