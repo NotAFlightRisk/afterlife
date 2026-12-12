@@ -7,7 +7,7 @@
   import YearGrid from '#lib/components/YearGrid.svelte';
   import { fateOf, loadCard, type Card, type Dot } from '#lib/data.ts';
   import { STACKED } from '#lib/fates.ts';
-  import { count, date, inTen, plural } from '#lib/format.ts';
+  import { count, date, odds, plural } from '#lib/format.ts';
 
   let { data } = $props();
 
@@ -33,7 +33,7 @@
   const [first, oldest] = $derived(years[0]);
   const oldestTotal = $derived(Object.values(oldest).reduce((sum, n) => sum + n, 0));
   const headline = $derived(
-    `About ${inTen(oldest.dead, oldestTotal)} of the links HN read in ${first} are dead`
+    `About ${odds(oldest.dead, oldestTotal)} of the links HN read in ${first} are dead`
   );
 
   let hovered = $state<{ dot: Dot; x: number; y: number }>();
@@ -73,7 +73,7 @@
     <h1 id="headline">{headline}.</h1>
     <p>
       Plain deaths only: the domain's gone, a 404 or 410, or no answer twice, a week apart. Another
-      {inTen(oldest.elsewhere, oldestTotal)} now land somewhere that isn't the story.
+      {odds(oldest.elsewhere, oldestTotal)} now land somewhere that isn't the story.
     </p>
     <Curve {years} />
     <ul class="legend" aria-label="What the colours mean">
