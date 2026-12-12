@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-<img width="700" src="https://raw.githubusercontent.com/NotAFlightRisk/afterlife/refs/heads/main/.github/social-preview.png" />
+<img width="700" alt="A third of Hacker News links from 2007 are now dead" src="https://raw.githubusercontent.com/NotAFlightRisk/afterlife/refs/heads/main/.github/social-preview.png" />
 </p>
 
 <details>
@@ -47,7 +47,7 @@ Disallow: /
 
 A link it can't check counts as "can't tell", never dead. If it's got something wrong, [tell us which link](https://github.com/NotAFlightRisk/afterlife/issues/new?template=wrong_verdict.yml) and we'll sort it. Anything else, email me at hackerafterlife@peng.ly :)
 
-For links which point to GitHub repos and issues, we check it through GitHub's API, likewise YouTube videos and X posts through their oEmbed endpoints, since those are more reliab than the webpages.
+For links which point to GitHub repos and issues, we check it through GitHub's API, likewise YouTube videos and X posts through their oEmbed endpoints, since those are more reliable than the webpages.
 
 ---
 

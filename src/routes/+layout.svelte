@@ -15,6 +15,10 @@
 
 <svelte:head>
   <meta property="og:image" content="https://afterlife.peng.ly/og.png" />
+  <meta
+    property="og:image:alt"
+    content="A third of Hacker News links from 2007 are now dead, charted by year up to 2026."
+  />
   <meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
