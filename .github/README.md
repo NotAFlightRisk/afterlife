@@ -1,6 +1,6 @@
 <h1 align="center">Hacker Afterlife</h1>
 <p align="center">
-<i>Liveness analysis of every link that made Hacker News since 2007</i>
+<i>Liveness analysis of every link shared to Hacker News over the past 20 years</i>
 </p>
 <p align="center">
 <a href="https://afterlife.peng.ly"><b>afterlife.peng.ly</b></a>
