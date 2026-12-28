@@ -10,6 +10,7 @@ import json
 import logging
 import sqlite3
 import time
+from collections import deque
 from datetime import UTC, datetime
 
 import aiohttp
@@ -26,6 +27,17 @@ CDX = "https://web.archive.org/cdx/search/cdx"
 log = logging.getLogger(__name__)
 
 
+def answered(api: str, status: int, body: str) -> bool:
+    """A blocked site is a 403 from the CDX, but an error tucked into the other API's 200."""
+    if status != 200:
+        return api == CDX and status in (400, 403)
+    try:
+        answer = json.loads(body)
+    except ValueError:
+        return False
+    return "error" not in answer or "status_code=403" in str(answer["error"])
+
+
 class Wayback:
     def __init__(self, session: aiohttp.ClientSession):
         self.session, self.gate = session, Gate(4.0)
@@ -40,7 +52,11 @@ class Wayback:
                     if r.status == 429:
                         self.gate.hold(retry_after(r.headers.get("retry-after")))
                         continue
-                    return r.status, decode(await r.read(), r.charset)
+                    body = decode(await r.read(), r.charset)
+                    if r.status < 500 and (capture or answered(url, r.status, body)):
+                        return r.status, body
+                    log.warning("Wayback has no real answer for %s (%d)", url, r.status)
+                    self.gate.hold(60)
             except (TimeoutError, aiohttp.ClientError, OSError) as e:
                 # a capture it can't serve is no capture, but a garbled API answer is an outage
                 if capture and isinstance(e, GARBLED):
@@ -54,7 +70,7 @@ class Wayback:
         """(timestamp, title) of the capture nearest the day it was posted, if there is one."""
         day = datetime.fromtimestamp(posted, UTC).strftime("%Y%m%d")
         _, body = await self.get(AVAILABLE, {"url": url, "timestamp": day})
-        closest = json.loads(body or "{}").get("archived_snapshots", {}).get("closest") or {}
+        closest = json.loads(body).get("archived_snapshots", {}).get("closest") or {}
         if not closest.get("available"):
             return None
         raw = f"https://web.archive.org/web/{closest['timestamp']}id_/{url}"
@@ -71,7 +87,7 @@ class Wayback:
             "filter": "statuscode:(200|404|410)",
         }
         status, body = await self.get(CDX, params)
-        rows = json.loads(body) if status == 200 and body.strip() else []
+        rows = json.loads(body) if status == 200 else []
         return (rows[1][0], int(rows[1][1])) if len(rows) > 1 else None
 
 
@@ -120,15 +136,26 @@ async def note_last_good(db: sqlite3.Connection, wayback: Wayback, story: sqlite
     save_capture(db, story["id"], "good", await wayback.last_good(story["url"]))
 
 
-async def patiently(look_up, db: sqlite3.Connection, wayback: Wayback, story: sqlite3.Row):
-    """A blip, ours or theirs, gets a few quarter-hour waits before the pass gives up."""
-    for _ in range(PATIENCE):
+async def patiently(lookups: list, db: sqlite3.Connection, wayback: Wayback):
+    """A blip, ours or theirs, gets a few quarter-hour waits before the pass gives up. Whatever
+    it was on goes to the back of the queue, in case it's only that link."""
+    queue, done, misses = deque(lookups), 0, 0
+    while queue:
+        look_up, story = queue.popleft()
         try:
-            return await look_up(db, wayback, story)
+            await look_up(db, wayback, story)
         except NoAnswer:
+            misses += 1
+            if misses > PATIENCE:
+                raise
+            queue.append((look_up, story))
             log.warning("No answer from the Wayback Machine, trying again in %ds", OUTAGE_WAIT)
             await asyncio.sleep(OUTAGE_WAIT)
-    await look_up(db, wayback, story)
+            continue
+        db.commit()
+        done, misses = done + 1, 0
+        if done % 500 == 0:
+            log.info("Wayback: %d of %d looked up", done, len(lookups))
 
 
 async def run(db: sqlite3.Connection, limit: int | None = None, minutes: int | None = None):
@@ -143,11 +170,7 @@ async def run(db: sqlite3.Connection, limit: int | None = None, minutes: int | N
         lookups += [(note_last_good, s) for s in walled[:limit]]
         try:
             async with asyncio.timeout(minutes * 60 if minutes else None):
-                for done, (look_up, story) in enumerate(lookups, 1):
-                    await patiently(look_up, db, wayback, story)
-                    db.commit()
-                    if done % 500 == 0:
-                        log.info("Wayback: %d of %d looked up", done, len(lookups))
+                await patiently(lookups, db, wayback)
         except NoAnswer:
             log.warning("The Wayback Machine has stopped answering, the next run carries on")
             return
