@@ -10,13 +10,17 @@ from afterlife.net import Gate, NoAnswer
 from afterlife.wayback import Wayback, changed, due, save_capture
 
 URL = "https://straight2spam.xyz/"
+FOUND = '{"archived_snapshots": {"closest": {"available": true, "timestamp": "2020"}}}'
 
 
 class Answer:
-    status, charset = 200, "utf-8"
+    charset = "utf-8"
+
+    def __init__(self, status: int, body: str):
+        self.status, self.body = status, body
 
     async def read(self):
-        return b'{"archived_snapshots": {"closest": {"available": true, "timestamp": "2020"}}}'
+        return self.body.encode()
 
     async def __aenter__(self):
         return self
@@ -26,15 +30,23 @@ class Answer:
 
 
 class Archive:
-    """Answers the availability API, and garbles whatever it's told to."""
+    """Finds a capture of anything, and garbles or misanswers whatever it's told to."""
 
-    def __init__(self, garbled: Exception, where: str):
+    def __init__(self, garbled: Exception | tuple[int, str], where: str = "archive.org"):
         self.garbled, self.where = garbled, where
 
     def get(self, url, **kwargs):
-        if self.where in url:
+        if self.where not in url:
+            return Answer(200, FOUND)
+        if isinstance(self.garbled, Exception):
             raise self.garbled
-        return Answer()
+        return Answer(*self.garbled)
+
+
+def ask(archive, look_up: str, *args):
+    wayback = Wayback(archive)
+    wayback.gate = Gate(0)
+    return asyncio.run(getattr(wayback, look_up)("https://koreader.rocks/", *args))
 
 
 GARBLED = [aiohttp.ClientResponseError(None, ()), aiohttp.ClientPayloadError("says gzip, isn't")]
@@ -54,6 +66,32 @@ def test_a_garbled_api_answer_is_an_outage_not_never_archived(garbled, monkeypat
     archive.gate = Gate(0)
     with pytest.raises(NoAnswer):
         asyncio.run(archive.then("https://koreader.rocks/", 0))
+
+
+TIMED_OUT = '{"archived_snapshots": {}, "error": {"code": "timeout", "message": "client timeout"}}'
+BLOCKED = """{"archived_snapshots": {}, "error":
+    {"code": "upstream_error", "message": "query failed with status_code=403"}}"""
+
+
+@pytest.mark.parametrize("look_up", [("then", 0), ("last_good",)])
+@pytest.mark.parametrize(
+    "answer", [(200, "<html>Be right back</html>"), (200, TIMED_OUT), (503, ""), (200, "")]
+)
+def test_a_struggling_archive_is_an_outage_not_never_archived(look_up, answer, monkeypatch):
+    monkeypatch.setattr(Gate, "hold", lambda self, seconds: None)
+    with pytest.raises(NoAnswer):
+        ask(Archive(answer), *look_up)
+
+
+def test_a_capture_behind_a_503_is_an_outage_too(monkeypatch):
+    monkeypatch.setattr(Gate, "hold", lambda self, seconds: None)
+    with pytest.raises(NoAnswer):
+        ask(Archive((503, ""), where="id_/"), "then", 0)
+
+
+def test_a_blocked_site_has_no_captures():
+    assert ask(Archive((200, BLOCKED)), "then", 0) is None
+    assert ask(Archive((403, "")), "last_good") is None
 
 
 def test_a_repurposed_home_page_is_spotted():
@@ -140,6 +178,23 @@ def test_a_short_outage_is_waited_out(tmp_path, monkeypatch):
     monkeypatch.setattr(Wayback, "last_good", flaky)
     asyncio.run(wayback.run(db))
     assert db.execute("select count(*) from captures").fetchone()[0] == 1
+
+
+def test_one_awkward_link_doesnt_hold_up_the_rest(tmp_path, monkeypatch):
+    db = walled_db(tmp_path)
+    story = {"title": "A story", "points": 50, "comments": 0, "posted": 0, "show_hn": 0}
+    save_stories(db, [{**story, "id": 2, "url": "https://site2.example/"}])
+    save_check(db, 2, 10, {"fate": "unsure", "evidence": "wall-403"})
+
+    async def awkward(self, url):
+        if "site1" in url:
+            raise NoAnswer("wayback")
+        return ("20200101000000", 200)
+
+    monkeypatch.setattr(wayback, "OUTAGE_WAIT", 0)
+    monkeypatch.setattr(Wayback, "last_good", awkward)
+    asyncio.run(wayback.run(db))
+    assert [row["story"] for row in db.execute("select story from captures")] == [2]
 
 
 def test_a_long_outage_ends_the_pass_with_nothing_made_up(tmp_path, monkeypatch):
