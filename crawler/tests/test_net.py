@@ -8,12 +8,12 @@ import pytest
 
 from afterlife.net import (
     AGENT,
-    COOKIE_NAME,
     MAX_WAIT,
     Fetcher,
     NoAnswer,
     PublicResolver,
     Reply,
+    can_send_cookie,
     decode,
     is_public,
     kind_of,
@@ -198,8 +198,13 @@ def test_half_a_robots_txt_is_no_robots_txt():
 
 
 def test_a_cookie_name_python_wont_send_back_is_dropped():
-    assert COOKIE_NAME.fullmatch("session_id")
-    assert not COOKIE_NAME.fullmatch("gdpr[consent_types]")
+    assert can_send_cookie("session_id")
+    assert not can_send_cookie("gdpr[consent_types]")
+
+
+def test_a_nameless_cookie_read_as_its_path_is_dropped():
+    assert not can_send_cookie("Path")
+    assert not can_send_cookie("expires")
 
 
 def robots_that_redirect_to(problem_host: str, own_host_problem: str = ""):

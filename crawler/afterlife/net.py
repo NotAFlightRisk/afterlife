@@ -12,6 +12,7 @@ import time
 import zlib
 from collections import defaultdict
 from email.utils import parsedate_to_datetime
+from http.cookies import Morsel
 from typing import NamedTuple
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -63,6 +64,11 @@ class NoAnswer(Exception):
     def __init__(self, kind: str):
         super().__init__(kind)
         self.kind = kind
+
+
+def can_send_cookie(name: str) -> bool:
+    """Python refuses odd characters, and names like Path that are really an attribute."""
+    return bool(COOKIE_NAME.fullmatch(name)) and not Morsel().isReservedKey(name)
 
 
 def is_public(ip: str) -> bool:
@@ -298,7 +304,7 @@ class Fetcher:
                 text = decode(raw, r.charset)
                 if r.status == 429 or (r.status == 503 and "retry-after" in r.headers):
                     gate.hold(retry_after(r.headers.get("retry-after")))
-                jar = {n: m.value for n, m in r.cookies.items() if COOKIE_NAME.fullmatch(n)}
+                jar = {n: m.value for n, m in r.cookies.items() if can_send_cookie(n)}
                 return Reply(r.status, r.headers.get("location"), is_html, text, jar)
         except aiohttp.ClientSSLError:
             if tls is not None:
